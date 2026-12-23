@@ -2,13 +2,20 @@ const app = document.querySelector('#app');
 const announcement = document.querySelector('#announcement');
 const storageKey = 'beyond-app-demo-v1';
 const images = {
-  skyline: 'https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=1200&q=80',
-  yacht: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80',
+  skyline: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1600&q=85',
+  yacht: 'https://images.pexels.com/videos/14037398/4-k-footage-aerial-drone-aerial-footage-aerial-view-14037398.jpeg?auto=compress&w=1600',
   desert: 'https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=1200&q=80',
   music: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80',
   stay: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
-  jet: 'https://images.unsplash.com/photo-1540962351504-03099e0a754b?auto=format&fit=crop&w=1200&q=80'
+  jet: 'https://images.pexels.com/videos/40434665/pexels-photo-40434665.jpeg?auto=compress&w=1600'
 };
+const films = {
+  skyline: 'https://videos.pexels.com/video-files/14980079/14980079-hd_1920_1080_24fps.mp4',
+  yacht: 'https://videos.pexels.com/video-files/15398522/15398522-hd_1920_1080_30fps.mp4',
+  music: 'https://videos.pexels.com/video-files/30334313/13003409_1920_1080_30fps.mp4',
+  jet: 'https://videos.pexels.com/video-files/40434665/17277139_2560_1440_30fps.mp4'
+};
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const types = ['All', 'Celebrations', 'Yachts', 'Adventure', 'Live', 'Escapes'];
 const initialNotifications = [
   { id: 'welcome', title: 'Welcome to Dubai', text: 'Your sample city feed is ready. Discover what might be happening around you.', read: false },
@@ -43,12 +50,14 @@ try {
 } catch {
   // The demo remains usable if browser storage is unavailable.
 }
+state.created = state.created.map(item => item.category === 'Yachts' && item.image?.includes('photo-1544551763-46a013bb70d5') ? { ...item, image: images.yacht } : item);
 let view = state.name ? 'discover' : 'login';
 let selectedId = '';
 let returnView = 'discover';
 let category = 'All';
 let search = '';
 let draft = null;
+let createStep = 1;
 let confirmation = null;
 
 function save() {
@@ -79,7 +88,16 @@ function notify(title, text, experienceId) {
   save();
 }
 
+function motionMedia(poster, video) {
+  return `<img class="cinematic-still" src="${escapeHtml(poster)}" alt="">${video && !motionPreference.matches ? `<video class="cinematic-video" src="${escapeHtml(video)}" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>` : ''}`;
+}
+
+function motionControl(video) {
+  return video && !motionPreference.matches ? '<button class="motion-control" type="button" data-action="toggle-motion" aria-label="Pause background video">Ⅱ</button>' : '';
+}
+
 function go(next, message = '') {
+  if (next === 'create' && view !== 'create') createStep = 1;
   view = next;
   render();
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -90,8 +108,10 @@ function go(next, message = '') {
 function login() {
   return `<div class="login">
     <div class="login-image">
+      ${motionMedia(images.music, films.music)}
       <a class="brand" href="index.html">BEY<span>O</span>ND<small>EXPERIENCE MORE</small></a>
-      <div class="login-image-copy"><span class="eyebrow"><span class="star">✳</span> YOUR WORLD IS WAITING</span><h1>Life is happening.<br><em>Be there.</em></h1><p>Extraordinary experiences. People to share them with. Stories that stay with you.</p></div>
+      <div class="login-image-copy"><span class="eyebrow"><span class="star">✳</span> YOUR WORLD IS WAITING</span><h1>Life is happening.<br><em>Be there.</em></h1><p>Extraordinary experiences. People to share them with. Stories that stay with you.</p><span class="film-caption">INSPIRATIONAL FOOTAGE · CONCEPT</span></div>
+      ${motionControl(films.music)}
     </div>
     <main class="login-main" id="main" tabindex="-1"><div class="login-form-wrap">
       <span class="eyebrow"><span class="star">✳</span> A FIRST LOOK AT BEYOND</span>
@@ -107,9 +127,20 @@ function login() {
   </div>`;
 }
 
-function navButton(target, icon, label) {
+const icons = {
+  discover: '<circle cx="12" cy="12" r="8.5"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/>',
+  create: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',
+  plans: '<path d="M20 5.5v15l-8-4-8 4v-15A2 2 0 0 1 6 3.5h12a2 2 0 0 1 2 2z"/>',
+  notifications: '<path d="M18 8.5a6 6 0 0 0-12 0c0 6-2.5 6-2.5 7.5h17C20.5 14.5 18 14.5 18 8.5ZM10 19a2 2 0 0 0 4 0"/>'
+};
+
+function icon(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+}
+
+function navButton(target, label) {
   const active = view === target || (target === 'discover' && view === 'detail') || (target === 'create' && view === 'review');
-  return `<button type="button" class="nav-button${active ? ' active' : ''}" data-go="${target}"${active ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span> ${label}</button>`;
+  return `<button type="button" class="nav-button${active ? ' active' : ''}" data-go="${target}"${active ? ' aria-current="page"' : ''}>${icon(target)} <span>${label}</span></button>`;
 }
 
 function shell(content) {
@@ -117,21 +148,21 @@ function shell(content) {
   return `<div class="demo-strip">INTERACTIVE CONCEPT · Example experiences, prices and notifications. No real accounts, payments or bookings.</div>
     <header class="topbar">
       <a href="index.html" class="brand" aria-label="BEYOND website">BEY<span>O</span>ND<small>EXPERIENCE MORE</small></a>
-      <nav aria-label="Main navigation">${navButton('discover', '✳', 'Discover')}${navButton('create', '◇', 'Create')}${navButton('plans', '♡', 'My plans')}</nav>
-      <div class="top-actions"><span class="city">DUBAI, UAE</span><button class="icon-button" type="button" data-go="notifications" aria-label="Notifications${unread ? `, ${unread} unread` : ''}">♧${unread ? `<span class="badge">${unread}</span>` : ''}</button><span class="avatar" aria-label="Demo profile">${escapeHtml(state.name.charAt(0).toUpperCase())}</span></div>
+      <nav aria-label="Main navigation">${navButton('discover', 'Discover')}${navButton('create', 'Create')}${navButton('plans', 'My plans')}</nav>
+      <div class="top-actions"><span class="city">DUBAI, UAE</span><button class="icon-button" type="button" data-go="notifications" aria-label="Notifications${unread ? `, ${unread} unread` : ''}">${icon('notifications')}${unread ? `<span class="badge">${unread}</span>` : ''}</button><span class="avatar" aria-label="Demo profile">${escapeHtml(state.name.charAt(0).toUpperCase())}</span></div>
     </header>
     <main class="app-main" id="main" tabindex="-1">${content}</main>
     <footer class="footer-note">BEYOND concept preview · Your activity is stored only on this device. <button class="ghost" type="button" data-action="signout">Change demo name</button></footer>
-    <nav class="mobile-nav" aria-label="Mobile navigation">${navButton('discover', '✳', 'Discover')}${navButton('create', '◇', 'Create')}${navButton('plans', '♡', 'My plans')}${navButton('notifications', '♧', 'Alerts')}</nav>`;
+    <nav class="mobile-nav" aria-label="Mobile navigation">${navButton('discover', 'Discover')}${navButton('create', 'Create')}${navButton('plans', 'My plans')}${navButton('notifications', 'Alerts')}</nav>`;
 }
 
 function card(item) {
   const requested = state.requests.includes(item.id);
   return `<article class="card">
-    <div class="card-image"><img src="${escapeHtml(item.image)}" alt="" loading="lazy"><span class="image-tag">${escapeHtml(item.category)} · EXAMPLE</span></div>
-    <div class="card-body"><div class="card-meta">${escapeHtml(item.city)} · ${escapeHtml(dateLabel(item.date))}</div>
+    <button class="card-image" type="button" data-detail="${escapeHtml(item.id)}" aria-label="Explore ${escapeHtml(item.title)}"><img src="${escapeHtml(item.image)}" alt="" loading="lazy"><span class="image-tag">${escapeHtml(item.category)} · CONCEPT</span><span class="card-image-action" aria-hidden="true">↗</span></button>
+    <div class="card-body"><div class="card-meta">${escapeHtml(item.city)} <span>✳</span> ${escapeHtml(dateLabel(item.date))}</div>
       <h3>${escapeHtml(item.title)}</h3><div class="card-description">${escapeHtml(item.location)} · Up to ${escapeHtml(item.group)} people</div>
-      <div class="card-bottom"><div class="card-price"><strong>${item.funding === 'self' ? 'Creator funded' : money(item.price)}</strong><span>${item.funding === 'self' ? 'Example' : 'example / person'}</span></div><button class="card-link" type="button" data-detail="${escapeHtml(item.id)}">${requested ? 'View request' : 'Explore'} ↗</button></div>
+      <div class="card-bottom"><div class="card-price"><strong>${item.funding === 'self' ? 'Creator funded' : money(item.price)}</strong><span>${item.funding === 'self' ? 'Illustrative' : 'example / person'}</span></div><button class="card-link" type="button" data-detail="${escapeHtml(item.id)}">${requested ? 'View request' : 'Explore the story'} ↗</button></div>
     </div></article>`;
 }
 
@@ -142,8 +173,8 @@ function cardsMarkup() {
 }
 
 function discover() {
-  return `<div class="welcome"><div class="welcome-copy"><span class="eyebrow"><span class="star">✳</span> DUBAI IS CALLING</span><h1>Hello, ${escapeHtml(state.name)}.<br><em>Let’s go beyond.</em></h1><p>A city full of moments worth living. Discover one, or create one of your own.</p><button class="primary" type="button" data-go="create">Create an experience <span aria-hidden="true">↗</span></button></div><span class="welcome-aside">EXPERIENCE MORE · DUBAI</span></div>
-    <div class="discover-head"><div><span class="eyebrow"><span class="star">✳</span> THE DUBAI EDIT</span><h2>Find your next story.</h2><p>Six illustrative experiences. Choose one to explore the journey.</p></div><label><span class="sr-only">Search experiences</span><input class="search-input" type="search" id="search" placeholder="Search experiences..." value="${escapeHtml(search)}"></label></div>
+  return `<div class="welcome">${motionMedia(images.skyline, films.skyline)}<div class="welcome-copy"><span class="eyebrow"><span class="star">✳</span> YOUR WORLD · DUBAI</span><h1>Hello, ${escapeHtml(state.name)}.<br><em>Feel more alive.</em></h1><p>Some nights become stories. Some experiences change everything. Find yours—or create it.</p><button class="primary" type="button" data-detail="skyline">Step into the moment <span aria-hidden="true">↗</span></button></div><span class="welcome-aside">INSPIRATIONAL FOOTAGE · CONCEPT</span>${motionControl(films.skyline)}</div>
+    <div class="discover-head"><div><span class="eyebrow"><span class="star">✳</span> THE DUBAI EDIT</span><h2>Stories waiting <em>to happen.</em></h2><p>Six illustrative experiences. Choose a moment to step inside.</p></div><label><span class="sr-only">Search experiences</span><input class="search-input" type="search" id="search" placeholder="Search the extraordinary..." value="${escapeHtml(search)}"></label></div>
     <div class="filters" aria-label="Filter by category">${types.map(type => `<button type="button" class="filter${category === type ? ' active' : ''}" data-category="${type}" aria-pressed="${category === type}">${type}</button>`).join('')}</div>
     <div class="cards" id="cards">${cardsMarkup()}</div>`;
 }
@@ -152,11 +183,12 @@ function detail(item) {
   if (!item) return '<div class="empty">This sample experience is no longer available. <button class="card-link" data-go="discover">Return to discover →</button></div>';
   const requested = state.requests.includes(item.id);
   const own = state.created.some(created => created.id === item.id);
-  return `<div class="screen-wrap"><button class="back" type="button" data-go="${escapeHtml(returnView)}">← Back</button>
-    <div class="detail-hero"><img src="${escapeHtml(item.image)}" alt=""><div class="detail-hero-copy"><span class="eyebrow">${escapeHtml(item.city)} · ${escapeHtml(item.category)} · EXAMPLE</span><h1 class="detail-title">${escapeHtml(item.title)}</h1><span class="eyebrow">${escapeHtml(dateLabel(item.date))} · ${escapeHtml(item.location)}</span></div></div>
+  const film = films[item.id];
+  return `<div class="screen-wrap detail-wrap"><button class="back" type="button" data-go="${escapeHtml(returnView)}">← Back to ${returnView === 'plans' ? 'your plans' : returnView === 'notifications' ? 'notifications' : 'discover'}</button>
+    <div class="detail-hero">${motionMedia(item.image, film)}<div class="detail-hero-copy"><span class="eyebrow"><span class="star">✳</span> ${escapeHtml(item.city)} · ${escapeHtml(item.category)} · CONCEPT</span><h1 class="detail-title">${escapeHtml(item.title)}</h1><span class="detail-hero-meta">${escapeHtml(dateLabel(item.date))} <span>✳</span> ${escapeHtml(item.location)}</span><span class="film-caption">INSPIRATIONAL IMAGERY · NOT A LIVE LISTING</span></div>${motionControl(film)}</div>
     <div class="detail-grid"><div class="detail-main">
       <div class="detail-facts"><div class="fact"><span>HOSTED BY</span><strong>${escapeHtml(item.host)}${own ? ' (you)' : ' · sample host'}</strong></div><div class="fact"><span>THE GROUP</span><strong>Up to ${escapeHtml(item.group)} people</strong></div><div class="fact"><span>FUNDING</span><strong>${item.funding === 'self' ? 'Creator funded' : 'Shared contribution'}</strong></div></div>
-      <h2>The experience</h2><p>${escapeHtml(item.description)}</p><h3>Imagine it includes</h3><p>${escapeHtml(item.includes)}</p><h3>Who it’s for</h3><p>${escapeHtml(item.audience)}</p>
+      <span class="eyebrow detail-kicker"><span class="star">✳</span> THE STORY</span><h2>Imagine being there.</h2><p class="detail-story">${escapeHtml(item.description)}</p><h3>Picture the moment</h3><div class="moment-tags">${item.includes.split(' · ').map(part => `<span>${escapeHtml(part)}</span>`).join('')}</div><h3>The people</h3><p>${escapeHtml(item.audience)}</p>
       <div class="safety-note"><strong>Thoughtfully designed, not yet live.</strong> Identity checks, host review, reporting, clear cancellation terms and concierge support are planned features—not active protections in this preview.</div>
     </div><aside class="detail-box"><span class="eyebrow"><span class="star">✳</span> THE IDEA</span><h3>${item.funding === 'self' ? 'Creator funded' : money(item.price)}</h3><p class="muted">${item.funding === 'self' ? 'Illustrative funding by the creator.' : 'Illustrative contribution per person. Not a real price or charge.'}</p><p class="muted">${escapeHtml(dateLabel(item.date))} · ${escapeHtml(item.location)}<br>Hosted by ${escapeHtml(item.host)}</p>
       ${own ? '<p class="muted">You created this demo experience on this device.</p>' : `<button class="primary wide" type="button" data-join="${escapeHtml(item.id)}">${requested ? 'View your request' : 'Request to join'} <span aria-hidden="true">↗</span></button>`}
@@ -165,19 +197,21 @@ function detail(item) {
 
 function create() {
   const values = draft || { title: '', city: 'Dubai', category: 'Yachts', date: futureDate(14), location: '', group: 8, funding: 'shared', target: '', audience: '', description: '' };
-  return `<div class="screen-wrap"><div class="screen-heading"><span class="eyebrow"><span class="star">✳</span> YOUR EXPERIENCE STARTS HERE</span><h1 class="create-title">Dream it.<br><em>Bring people together.</em></h1><p>Give your idea a place, a group and a plan. This is a local demo—you won’t publish to other people or book a provider.</p></div>
-    <div class="create-layout"><form class="form-panel" id="create-form">
-      <label class="field"><span>Experience title</span><input name="title" maxlength="70" required placeholder="e.g. A sunset yacht celebration" value="${escapeHtml(values.title)}"></label>
+  const storyFields = `<label class="field"><span>Give your experience a name</span><input name="title" maxlength="70" required placeholder="e.g. A sunset yacht celebration" value="${escapeHtml(values.title)}"></label>
       <div class="form-grid"><label class="field"><span>City</span><input name="city" maxlength="50" required value="${escapeHtml(values.city)}"></label>
       <label class="field"><span>Experience type</span><select name="category">${types.slice(1).map(type => `<option${values.category === type ? ' selected' : ''}>${type}</option>`).join('')}</select></label>
       <label class="field"><span>When</span><input type="date" name="date" min="${futureDate(0)}" required value="${escapeHtml(values.date)}"></label>
-      <label class="field"><span>Meeting area</span><input name="location" maxlength="60" required placeholder="e.g. Dubai Marina" value="${escapeHtml(values.location)}"></label>
-      <label class="field"><span>Group size</span><input type="number" name="group" min="1" max="100" step="1" required value="${escapeHtml(values.group)}"><small>Maximum number of people, including you.</small></label>
+      <label class="field"><span>Meeting area</span><input name="location" maxlength="60" required placeholder="e.g. Dubai Marina" value="${escapeHtml(values.location)}"></label></div>
+      <label class="field"><span>Set the scene</span><textarea name="description" maxlength="400" required placeholder="What makes this moment unforgettable?">${escapeHtml(values.description)}</textarea></label>`;
+  const groupFields = `<div class="form-grid"><label class="field"><span>Group size</span><input type="number" name="group" min="1" max="100" step="1" required value="${escapeHtml(values.group)}"><small>Maximum number of people, including you.</small></label>
       <label class="field"><span>Funding</span><select name="funding"><option value="shared"${values.funding === 'shared' ? ' selected' : ''}>Invite contributions</option><option value="self"${values.funding === 'self' ? ' selected' : ''}>Fund it myself</option></select></label></div>
       <label class="field"><span>Estimated total budget (AED)</span><input type="number" name="target" min="1" max="10000000" step="1" required placeholder="e.g. 8000" value="${escapeHtml(values.target)}"><small>For illustration only. No payment will be collected.</small></label>
-      <label class="field"><span>Who would enjoy this?</span><input name="audience" maxlength="100" placeholder="e.g. friends and music lovers" value="${escapeHtml(values.audience)}"><small>Optional. Group preferences would be subject to safety policies and local law.</small></label>
-      <label class="field"><span>Describe the experience</span><textarea name="description" maxlength="400" required placeholder="What makes this moment unforgettable?">${escapeHtml(values.description)}</textarea></label>
-      <p class="field-error" id="create-error" role="alert"></p><button class="primary" type="submit">Review your experience <span aria-hidden="true">↗</span></button>
+      <label class="field"><span>Who would enjoy this?</span><input name="audience" maxlength="100" placeholder="e.g. friends and music lovers" value="${escapeHtml(values.audience)}"><small>Optional. Group preferences would be subject to safety policies and local law.</small></label>`;
+  return `<div class="screen-wrap"><div class="screen-heading"><span class="eyebrow"><span class="star">✳</span> YOUR EXPERIENCE STARTS HERE</span><h1 class="create-title">${createStep === 1 ? 'A moment worth<br><em>creating.</em>' : 'Better<br><em>together.</em>'}</h1><p>${createStep === 1 ? 'Start with the feeling. We’ll help you imagine the rest.' : 'Decide who it’s for and how you’d like to fund it.'} Your creation stays in this demo.</p></div>
+    <div class="create-progress" aria-label="Creation progress"><span class="${createStep === 1 ? 'current' : 'complete'}">THE STORY</span><span class="${createStep === 2 ? 'current' : ''}">THE PEOPLE &amp; FUNDING</span><span>THE PREVIEW</span></div>
+    <div class="create-layout"><form class="form-panel" id="create-form"><span class="form-eyebrow">${createStep === 1 ? 'LET’S SET THE SCENE' : 'BRING YOUR PEOPLE'}</span><h2 class="form-title">${createStep === 1 ? 'What are we imagining?' : 'Who’s coming along?'}</h2>
+      ${createStep === 1 ? storyFields : groupFields}
+      <p class="field-error" id="create-error" role="alert"></p><div class="actions-row">${createStep === 2 ? '<button class="secondary" type="button" data-action="create-back">← Back</button>' : ''}<button class="primary" type="submit">${createStep === 1 ? 'Continue to the people' : 'Review your experience'} <span aria-hidden="true">↗</span></button></div>
     </form><aside class="summary-panel"><span class="eyebrow"><span class="star">✳</span> THE BIG IDEA</span><h3>Made for sharing.</h3><p>Imagine a celebration for two, a shared yacht or a group trip. You decide the idea and how it’s funded.</p><ul><li>Pick a city and your ideal group.</li><li>Fund it yourself or invite contributions.</li><li>Preview how people might discover it.</li></ul><p>Provider offers, approval and payments are not connected in this demo.</p></aside></div></div>`;
 }
 
@@ -198,7 +232,7 @@ function review() {
 function join(item) {
   if (!item) return detail(item);
   const requested = state.requests.includes(item.id);
-  return `<div class="screen-wrap"><button class="back" type="button" data-detail="${escapeHtml(item.id)}">← Back to experience</button><div class="screen-heading"><span class="eyebrow"><span class="star">✳</span> YOUR REQUEST</span><h1 class="screen-title">${requested ? 'Your demo request' : 'Imagine saying'}<br><em>${requested ? 'is saved.' : 'yes.'}</em></h1><p>${escapeHtml(item.title)} · ${escapeHtml(dateLabel(item.date))} · ${escapeHtml(item.city)}</p></div><div class="create-layout"><div class="form-panel"><dl class="review-list"><div><dt>Guest</dt><dd>${escapeHtml(state.name)} · 1 person</dd></div><div><dt>Host</dt><dd>${escapeHtml(item.host)} · sample creator</dd></div><div><dt>Example contribution</dt><dd>${item.funding === 'self' ? 'Creator funded' : `${money(item.price)} per person`}</dd></div><div><dt>Status</dt><dd>${requested ? 'Demo request saved locally' : 'For illustration only'}</dd></div></dl><div class="safety-note"><strong>Nothing is booked or charged.</strong> This simulates a request only; the host will not receive it and there is no real approval, payment, refund or cancellation process.</div><div class="actions-row">${requested ? '<button class="secondary" data-go="plans" type="button">View my plans</button>' : `<button class="primary" type="button" data-confirm-join="${escapeHtml(item.id)}">Confirm demo request <span aria-hidden="true">↗</span></button>`}</div></div><aside class="summary-panel"><h3>People first.</h3><p>The envisioned platform would let a host review requests and make costs and terms clear before anyone commits.</p></aside></div></div>`;
+  return `<div class="screen-wrap"><button class="back" type="button" data-detail="${escapeHtml(item.id)}">← Back to experience</button><div class="screen-heading"><span class="eyebrow"><span class="star">✳</span> YOUR REQUEST</span><h1 class="screen-title">${requested ? 'Your demo request' : 'Imagine saying'}<br><em>${requested ? 'is saved.' : 'yes.'}</em></h1><p>${escapeHtml(item.title)} · ${escapeHtml(dateLabel(item.date))} · ${escapeHtml(item.city)}</p></div><div class="create-layout"><div class="form-panel"><div class="request-memory"><img src="${escapeHtml(item.image)}" alt=""><div><span class="eyebrow">${escapeHtml(item.city)} · CONCEPT</span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(dateLabel(item.date))} · ${escapeHtml(item.location)}</small></div></div><dl class="review-list"><div><dt>Guest</dt><dd>${escapeHtml(state.name)} · 1 person</dd></div><div><dt>Host</dt><dd>${escapeHtml(item.host)} · sample creator</dd></div><div><dt>Example contribution</dt><dd>${item.funding === 'self' ? 'Creator funded' : `${money(item.price)} per person`}</dd></div><div><dt>Status</dt><dd>${requested ? 'Demo request saved locally' : 'For illustration only'}</dd></div></dl><div class="safety-note"><strong>Nothing is booked or charged.</strong> This simulates a request only; the host will not receive it and there is no real approval, payment, refund or cancellation process.</div><div class="actions-row">${requested ? '<button class="secondary" data-go="plans" type="button">View my plans</button>' : `<button class="primary" type="button" data-confirm-join="${escapeHtml(item.id)}">Confirm demo request <span aria-hidden="true">↗</span></button>`}</div></div><aside class="summary-panel"><h3>People first.</h3><p>The envisioned platform would let a host review requests and make costs and terms clear before anyone commits.</p></aside></div></div>`;
 }
 
 function plans() {
@@ -218,9 +252,22 @@ function confirmed() {
 }
 
 function render() {
-  if (view === 'login') { app.innerHTML = login(); return; }
-  const screens = { discover, detail: () => detail(experience(selectedId)), create, review, join: () => join(experience(selectedId)), plans, notifications, confirmed };
-  app.innerHTML = shell((screens[view] || discover)());
+  if (view === 'login') app.innerHTML = login();
+  else {
+    const screens = { discover, detail: () => detail(experience(selectedId)), create, review, join: () => join(experience(selectedId)), plans, notifications, confirmed };
+    app.innerHTML = shell((screens[view] || discover)());
+  }
+  document.querySelectorAll('.cinematic-video').forEach(video => {
+    const button = video.parentElement.querySelector('.motion-control');
+    const update = () => {
+      button.textContent = video.paused ? '▶' : 'Ⅱ';
+      button.setAttribute('aria-label', video.paused ? 'Play background video' : 'Pause background video');
+    };
+    video.addEventListener('play', update);
+    video.addEventListener('pause', update);
+    video.addEventListener('error', () => { video.hidden = true; button.hidden = true; });
+    update();
+  });
 }
 
 app.addEventListener('submit', event => {
@@ -231,16 +278,24 @@ app.addEventListener('submit', event => {
     go('discover', 'Welcome to the BEYOND demo.');
   } else if (event.target.id === 'create-form') {
     const data = Object.fromEntries(new FormData(event.target));
-    const fields = ['title', 'city', 'location', 'description'];
-    if (fields.some(field => !data[field].trim())) {
-      document.querySelector('#create-error').textContent = 'Please complete each required field.';
+    draft = { group: 8, funding: 'shared', target: '', audience: '', ...draft, ...data };
+    if (createStep === 1) {
+      if (['title', 'city', 'location', 'description'].some(field => !data[field].trim())) {
+        document.querySelector('#create-error').textContent = 'Please complete each required field.';
+        return;
+      }
+      createStep = 2;
+      render();
+      document.querySelector('#main').focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      announcement.textContent = 'Now choose your group and funding.';
       return;
     }
-    if (data.funding === 'shared' && Number(data.group) < 2) {
+    if (draft.funding === 'shared' && Number(draft.group) < 2) {
       document.querySelector('#create-error').textContent = 'Choose at least two people to invite shared contributions.';
       return;
     }
-    draft = { ...data, title: data.title.trim(), city: data.city.trim(), location: data.location.trim(), audience: data.audience.trim(), description: data.description.trim(), group: Number(data.group), target: Number(data.target) };
+    draft = { ...draft, title: draft.title.trim(), city: draft.city.trim(), location: draft.location.trim(), audience: draft.audience.trim(), description: draft.description.trim(), group: Number(draft.group), target: Number(draft.target) };
     go('review');
   }
 });
@@ -249,6 +304,8 @@ app.addEventListener('input', event => {
   if (event.target.id === 'search') {
     search = event.target.value;
     document.querySelector('#cards').innerHTML = cardsMarkup();
+  } else if (event.target.form?.id === 'create-form') {
+    draft = { group: 8, funding: 'shared', target: '', audience: '', ...draft, ...Object.fromEntries(new FormData(event.target.form)) };
   }
 });
 
@@ -283,6 +340,20 @@ app.addEventListener('click', event => {
     notify('Your demo experience is ready', `${item.title} was added to your demo on this device only.`, item.id);
     confirmation = { title: 'Your idea is ready.', text: `${item.title} is visible only in your demo on this device. No listing or notification was sent to other people.` };
     go('confirmed', 'Demo experience created.');
+  } else if (button.dataset.action === 'create-back') {
+    draft = { ...draft, ...Object.fromEntries(new FormData(document.querySelector('#create-form'))) };
+    createStep = 1;
+    render();
+    document.querySelector('#main').focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  } else if (button.dataset.action === 'toggle-motion') {
+    const video = button.parentElement.querySelector('.cinematic-video');
+    if (video.paused) video.play().catch(() => { announcement.textContent = 'Video playback is unavailable.'; });
+    else {
+      video.pause();
+      button.textContent = '▶';
+      button.setAttribute('aria-label', 'Play background video');
+    }
   } else if (button.dataset.action === 'signout') {
     state.name = '';
     save();
@@ -298,6 +369,15 @@ app.addEventListener('click', event => {
   } else if (button.dataset.read) {
     const item = state.notifications.find(entry => entry.id === button.dataset.read);
     if (item) { item.read = true; save(); render(); }
+  }
+});
+
+motionPreference.addEventListener('change', event => {
+  if (event.matches) {
+    document.querySelectorAll('.cinematic-video').forEach(video => video.pause());
+    document.querySelectorAll('.motion-control').forEach(button => { button.hidden = true; });
+  } else {
+    document.querySelectorAll('.cinematic-video:not([hidden])').forEach(video => { video.parentElement.querySelector('.motion-control').hidden = false; });
   }
 });
 

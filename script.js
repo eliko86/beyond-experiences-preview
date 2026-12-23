@@ -126,7 +126,7 @@ const phoneExperiences = {
     idea: 'A skyline celebration in Dubai with dinner and live entertainment'
   },
   gala: {
-    image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=700&q=80',
+    image: 'https://images.pexels.com/videos/14037398/4-k-footage-aerial-drone-aerial-footage-aerial-view-14037398.jpeg?auto=compress&w=700',
     tag: 'DUBAI · ON THE WATER',
     title: 'Sunset at sea.',
     description: 'Imagine a sunset yacht escape, created for friends or open to others who want to share the experience.',
